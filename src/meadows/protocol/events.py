@@ -29,7 +29,18 @@ class EventName(StrEnum):
     USER_TYPING = "user_typing"
     TYPING = "typing"
 
-    # --- Group lifecycle ---
+    # --- Message management (client -> server) ---
+    REMOVE_MESSAGE = "remove_message"
+    # --- Message management (server -> client) ---
+    MESSAGE_REMOVED = "message_removed"
+
+    # --- Group lifecycle (client -> server) ---
+    CREATE_GROUP = "create_group"
+    DELETE_GROUP = "delete_group"
+    LIST_GROUPS = "list_groups"
+    JOIN_GROUP = "join_group"
+    LEAVE_GROUP = "leave_group"
+    # --- Group lifecycle (server -> client) ---
     JOINED_GROUP = "joined_group"
     LEFT_GROUP = "left_group"
     USER_JOINED = "user_joined"
@@ -37,12 +48,14 @@ class EventName(StrEnum):
     MEMBERS_UPDATED = "members_updated"
     GROUP_CREATED = "group_created"
     GROUP_DELETED = "group_deleted"
+    GROUP_LIST = "group_list"
 
     # --- Bot lifecycle ---
     REGISTER_BOT = "register_bot"
     BOT_REGISTERED = "bot_registered"
     BOT_UNREGISTERED = "bot_unregistered"
     BOT_LIST_BOTS = "bot_list_bots"
+    BOT_LIST = "bot_list"
     BOT_REGISTRY_LIST = "bot_registry_list"
     BOT_COMMAND = "bot_command"
     BOT_RESPONSE = "bot_response"
@@ -70,8 +83,22 @@ class EventName(StrEnum):
     FETCH_MESSAGES = "fetch_messages"
     FETCH_MESSAGES_RESULT = "fetch_messages_result"
 
-    # --- Permissions ---
+    # --- Permissions / JWT invite (client -> server) ---
+    REQUEST_USER_JWT = "request_user_jwt"
+    REQUEST_BOT_JWT = "request_bot_jwt"
+    # --- Permissions / JWT invite (server -> client) ---
     MY_PERMISSIONS = "my_permissions"
+    USER_JWT_GENERATED = "user_jwt_generated"
+    BOT_JWT_GENERATED = "bot_jwt_generated"
+
+    # --- ntfy prefs (client <-> server) ---
+    GET_NTFY_PREFS = "get_ntfy_prefs"
+    SAVE_NTFY_PREFS = "save_ntfy_prefs"
+    NTFY_PREFS = "ntfy_prefs"
+    NTFY_PREFS_SAVED = "ntfy_prefs_saved"
+
+    # --- Link tracking (client -> server, optional) ---
+    LINK_CLICK = "link_click"
 
     # --- Errors ---
     ERROR = "error"
