@@ -1,0 +1,19 @@
+networks:
+  broker:
+    external: true
+    name: broker
+
+services:
+  meadows-protocol:
+    build: .
+    image: meadows-protocol:latest
+    restart: "no"
+    environment:
+      - MEADOWS_PROTOCOL_VERSION=${MEADOWS_PROTOCOL_VERSION:-0.1.0}
+    networks:
+      - default
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
