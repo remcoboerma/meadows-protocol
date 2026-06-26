@@ -15,7 +15,7 @@ See MEADOWS-migration-intent.md section 3.1: "protocol bevat geen gedrag."
 from meadows.protocol.__about__ import __version__
 from meadows.protocol.envelope import Message, MessageKind, MessageType
 from meadows.protocol.events import EventName
-from meadows.protocol.jwt import JWTRole, JWTClaims
+from meadows.protocol.jwt import JWTRole, JWTClaims, build_claims
 from meadows.protocol.labels import Label, RESERVED_ORIGINS
 from meadows.protocol.permissions import AVAILABLE_PERMISSIONS
 
@@ -30,4 +30,5 @@ __all__ = [
     "MessageKind",
     "MessageType",
     "__version__",
+    "build_claims",
 ]
