@@ -13,7 +13,7 @@ See MEADOWS-migration-intent.md section 3.1: "protocol bevat geen gedrag."
 """
 
 from meadows.protocol.__about__ import __version__
-from meadows.protocol.envelope import Message, MessageKind, MessageType
+from meadows.protocol.envelope import Message, MessageKind, MessageType, parse_everyone
 from meadows.protocol.events import EventName
 from meadows.protocol.jwt import JWTRole, JWTClaims, build_claims
 from meadows.protocol.labels import Label, RESERVED_ORIGINS
@@ -31,4 +31,5 @@ __all__ = [
     "MessageType",
     "__version__",
     "build_claims",
+    "parse_everyone",
 ]
