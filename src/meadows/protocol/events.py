@@ -4,7 +4,8 @@ Every event name the system emits or handles is a constant here. No
 string literals elsewhere. Adding an event is a protocol change.
 
 Naming convention:
-  - Client -> Server: imperative verb (authenticate, message, bot_response)
+  - Client -> Server: imperative verb (authenticate, message)
+  - Deprecated: bot_response (use message with bot auth)
   - Server -> Client: past-tense or noun (user_typing, pattern_matched, error)
   - System -> Bot: past-tense (bot_registered, pattern_matched)
 
@@ -58,7 +59,7 @@ class EventName(StrEnum):
     BOT_LIST = "bot_list"
     BOT_REGISTRY_LIST = "bot_registry_list"
     BOT_COMMAND = "bot_command"
-    BOT_RESPONSE = "bot_response"
+    BOT_RESPONSE = "bot_response"  # Deprecated: use MESSAGE with bot auth
     BOT_NOT_FOUND = "bot_not_found"
     RATE_LIMITED = "rate_limited"
 
