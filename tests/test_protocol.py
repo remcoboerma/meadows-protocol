@@ -674,3 +674,115 @@ class TestLabelEvents:
         wire = message_to_wire(msg)
         restored = message_from_wire(wire)
         assert restored.type == MessageType.RPC_REQUEST
+
+
+# ---------------------------------------------------------------------------
+# Forms (MEADOWS-forms-intent §2.12, §5)
+# ---------------------------------------------------------------------------
+
+
+class TestFormsProtocol:
+    """BUSINESS RULE (MEADOWS-forms-intent §2.12): FORM_SUBMISSION is already
+    declared in the protocol. INTERACTIVE_FORM is the label origin. These
+    tests pin the declarations exist and round-trip correctly.
+    """
+
+    def test_form_submission_type_exists(self):
+        assert MessageType.FORM_SUBMISSION == "form_submission"
+
+    def test_interactive_form_kind_exists(self):
+        assert MessageKind.INTERACTIVE_FORM == "interactive-form"
+
+    def test_form_submission_event_exists(self):
+        assert EventName.FORM_SUBMISSION == "form_submission"
+
+    def test_form_submission_message_round_trips(self):
+        """A FORM_SUBMISSION message with labels survives codec round-trip."""
+        answer_label = Label("bot-daily", "daily-checkin-resp", "1.0.0")
+        msg = Message(
+            type=MessageType.FORM_SUBMISSION,
+            user_id="user-alice",
+            group_id="general",
+            content="Formulier ingevuld: dag was goed",
+            labels=[answer_label],
+        )
+        wire = message_to_wire(msg)
+        assert wire["type"] == "form_submission"
+        assert wire["labels"] == [["bot-daily", "daily-checkin-resp", "1.0.0"]]
+
+        restored = message_from_wire(wire)
+        assert restored.type == MessageType.FORM_SUBMISSION
+        assert restored.labels == [answer_label]
+
+    def test_form_message_with_meadows_metadata_round_trips(self):
+        """BUSINESS RULE (MEADOWS-forms-intent §2.4): metadata['meadows']
+        is the protocol-protected namespace. The codec passes it through.
+        """
+        msg = Message(
+            type=MessageType.BOT,
+            user_id="bot-daily",
+            bot_name="daily",
+            group_id="general",
+            content="Dagelijkse check-in: hoe was je dag?",
+            labels=[Label("meadows", "interactive-form", "1.0.0")],
+            metadata={
+                "meadows": {
+                    "form_handling": {
+                        "answer_label": ["bot-daily", "daily-checkin-resp", "1.0.0"],
+                        "form": "<form id='checkin'><input name='mood' type='text'></form>",
+                    }
+                }
+            },
+        )
+        wire = message_to_wire(msg)
+        assert wire["metadata"]["meadows"]["form_handling"]["answer_label"] == [
+            "bot-daily",
+            "daily-checkin-resp",
+            "1.0.0",
+        ]
+
+        restored = message_from_wire(wire)
+        assert restored.metadata["meadows"]["form_handling"]["answer_label"] == [
+            "bot-daily",
+            "daily-checkin-resp",
+            "1.0.0",
+        ]
+        assert restored.labels == [Label("meadows", "interactive-form", "1.0.0")]
+
+    def test_form_submission_with_response_metadata_round_trips(self):
+        """A form submission carrying response data in meadows metadata."""
+        msg = Message(
+            type=MessageType.FORM_SUBMISSION,
+            user_id="user-alice",
+            group_id="general",
+            content="Formulier ingevuld: dag was goed, stemming 8/10",
+            labels=[Label("bot-daily", "daily-checkin-resp", "1.0.0")],
+            metadata={
+                "meadows": {
+                    "form_handling": {
+                        "response": {"dag": "goed", "stemming": "8"},
+                    }
+                }
+            },
+        )
+        wire = message_to_wire(msg)
+        restored = message_from_wire(wire)
+        assert restored.metadata["meadows"]["form_handling"]["response"] == {"dag": "goed", "stemming": "8"}
+        assert restored.type == MessageType.FORM_SUBMISSION
+
+    def test_meadows_metadata_preserved_after_round_trip(self):
+        """Domain metadata (non-meadows keys) passes through alongside meadows keys."""
+        msg = Message(
+            type=MessageType.BOT,
+            user_id="bot-x",
+            group_id="general",
+            content="test",
+            metadata={
+                "meadows": {"form_handling": {"answer_label": ["a", "b", "1.0.0"]}},
+                "custom_domain": {"key": "value"},
+            },
+        )
+        wire = message_to_wire(msg)
+        restored = message_from_wire(wire)
+        assert restored.metadata["meadows"]["form_handling"]["answer_label"] == ["a", "b", "1.0.0"]
+        assert restored.metadata["custom_domain"] == {"key": "value"}
