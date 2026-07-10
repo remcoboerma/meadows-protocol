@@ -32,7 +32,17 @@ def message_to_wire(msg: Message) -> dict[str, Any]:
         data.pop("labels", None)
     labels = data.get("labels")
     if labels:
-        data["labels"] = [list(lbl) for lbl in labels]
+        # BUSINESS RULE (MEADOWS-labeling-intent §2.2): 3-element labels
+        # on the wire for backward compat; 4-element only when metadata
+        # is present.  NamedTuple list() includes all fields, so we must
+        # strip trailing None metadata explicitly.
+        cleaned = []
+        for lbl in labels:
+            if lbl[3] is None:
+                cleaned.append(list(lbl[:3]))
+            else:
+                cleaned.append(list(lbl))
+        data["labels"] = cleaned
     return data
 
 

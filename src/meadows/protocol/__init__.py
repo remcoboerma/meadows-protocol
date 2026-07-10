@@ -16,11 +16,12 @@ from meadows.protocol.__about__ import __version__
 from meadows.protocol.envelope import Message, MessageKind, MessageType, parse_everyone
 from meadows.protocol.events import EventName
 from meadows.protocol.jwt import JWTRole, JWTClaims, build_claims
-from meadows.protocol.labels import Label, RESERVED_ORIGINS
+from meadows.protocol.labels import MAX_LABEL_METADATA_LENGTH, Label, RESERVED_ORIGINS, validate_label_metadata
 from meadows.protocol.permissions import AVAILABLE_PERMISSIONS
 
 __all__ = [
     "AVAILABLE_PERMISSIONS",
+    "MAX_LABEL_METADATA_LENGTH",
     "RESERVED_ORIGINS",
     "EventName",
     "JWTClaims",
@@ -32,4 +33,5 @@ __all__ = [
     "__version__",
     "build_claims",
     "parse_everyone",
+    "validate_label_metadata",
 ]

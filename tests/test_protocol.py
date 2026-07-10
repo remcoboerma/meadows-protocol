@@ -11,6 +11,7 @@ import pytest
 
 from meadows.protocol import (
     AVAILABLE_PERMISSIONS,
+    MAX_LABEL_METADATA_LENGTH,
     EventName,
     JWTClaims,
     JWTRole,
@@ -20,6 +21,7 @@ from meadows.protocol import (
     MessageType,
     RESERVED_ORIGINS,
     __version__,
+    validate_label_metadata,
 )
 from meadows.protocol.codec import (
     jwt_claims_from_wire,
@@ -487,3 +489,188 @@ class TestCodec:
         assert restored.sub == claims.sub
         assert restored.role == claims.role
         assert restored.permissions == claims.permissions
+
+
+# ---------------------------------------------------------------------------
+# Label metadata (MEADOWS-labeling-intent §2.2)
+# ---------------------------------------------------------------------------
+
+
+class TestLabelMetadata:
+    def test_label_with_metadata(self):
+        """BUSINESS RULE (§2.2): metadata is optional enrichment."""
+        lbl = Label("bot-sentiment", "sentiment", "1.0.0", {"angry": 10, "sad": 2})
+        assert lbl.origin == "bot-sentiment"
+        assert lbl.label == "sentiment"
+        assert lbl.semver == "1.0.0"
+        assert lbl.metadata == {"angry": 10, "sad": 2}
+
+    def test_label_without_metadata(self):
+        """Backward compatible: 3-tuple construction still works."""
+        lbl = Label("meadows", "interactive-form", "1.0.0")
+        assert lbl.metadata is None
+
+    def test_label_metadata_defaults_to_none(self):
+        """Explicit None and implicit None are the same."""
+        lbl_explicit = Label("a", "b", "1.0.0", None)
+        lbl_implicit = Label("a", "b", "1.0.0")
+        assert lbl_explicit == lbl_implicit
+        assert lbl_explicit.metadata is None
+
+    def test_label_equality_same_metadata(self):
+        lbl1 = Label("a", "b", "1.0.0", {"k": "v"})
+        lbl2 = Label("a", "b", "1.0.0", {"k": "v"})
+        assert lbl1 == lbl2
+
+    def test_label_equality_different_metadata(self):
+        """NamedTuple equality includes all fields — different metadata ≠ equal."""
+        lbl1 = Label("a", "b", "1.0.0", {"k": "v"})
+        lbl2 = Label("a", "b", "1.0.0", {"k": "other"})
+        assert lbl1 != lbl2
+
+    def test_label_str_format_with_metadata(self):
+        """__str__ ignores metadata — identity is the triplet."""
+        lbl = Label("a", "b", "1.0.0", {"extra": True})
+        assert str(lbl) == "a:b@1.0.0"
+
+    def test_validate_metadata_within_limit(self):
+        lbl = Label("a", "b", "1.0.0", {"key": "x" * 100})
+        validate_label_metadata(lbl)  # should not raise
+
+    def test_validate_metadata_none(self):
+        """None metadata is always valid."""
+        lbl = Label("a", "b", "1.0.0")
+        validate_label_metadata(lbl)  # should not raise
+
+    def test_validate_metadata_over_limit(self):
+        """BUSINESS RULE (§3.2): oversized labels are refused."""
+        huge = {"data": "x" * (MAX_LABEL_METADATA_LENGTH + 1)}
+        lbl = Label("a", "b", "1.0.0", huge)
+        with pytest.raises(ValueError, match="exceeds maximum"):
+            validate_label_metadata(lbl)
+
+    def test_max_label_metadata_length_constant(self):
+        assert MAX_LABEL_METADATA_LENGTH == 99_200
+
+
+# ---------------------------------------------------------------------------
+# Codec round-trip with metadata
+# ---------------------------------------------------------------------------
+
+
+class TestCodecMetadata:
+    def test_round_trip_with_metadata(self):
+        """4-element labels survive wire serialization."""
+        lbl = Label("bot-sentiment", "sentiment", "1.0.0", {"score": 0.9})
+        msg = Message(
+            type=MessageType.BOT,
+            user_id="bot-sentiment",
+            bot_name="sentiment",
+            group_id="general",
+            content="analysis done",
+            labels=[lbl],
+        )
+        wire = message_to_wire(msg)
+        assert wire["labels"] == [["bot-sentiment", "sentiment", "1.0.0", {"score": 0.9}]]
+
+        restored = message_from_wire(wire)
+        assert restored.labels == [lbl]
+        assert restored.labels[0].metadata == {"score": 0.9}
+
+    def test_round_trip_without_metadata(self):
+        """3-element labels still work (backward compat)."""
+        lbl = Label("meadows", "interactive-form", "1.0.0")
+        msg = Message(
+            type=MessageType.BOT,
+            user_id="bot-echo",
+            group_id="general",
+            content="form",
+            labels=[lbl],
+        )
+        wire = message_to_wire(msg)
+        assert wire["labels"] == [["meadows", "interactive-form", "1.0.0"]]
+
+        restored = message_from_wire(wire)
+        assert restored.labels == [lbl]
+        assert restored.labels[0].metadata is None
+
+    def test_4_element_label_from_wire(self):
+        """Raw 4-element list produces Label with metadata."""
+        wire = {
+            "type": "bot",
+            "user_id": "bot-x",
+            "group_id": "general",
+            "content": "x",
+            "labels": [["a", "b", "1.0.0", {"k": "v"}]],
+        }
+        msg = message_from_wire(wire)
+        assert msg.labels[0] == Label("a", "b", "1.0.0", {"k": "v"})
+
+    def test_3_element_label_from_wire(self):
+        """Raw 3-element list produces Label with metadata=None."""
+        wire = {
+            "type": "bot",
+            "user_id": "bot-x",
+            "group_id": "general",
+            "content": "x",
+            "labels": [["a", "b", "1.0.0"]],
+        }
+        msg = message_from_wire(wire)
+        assert msg.labels[0] == Label("a", "b", "1.0.0")
+
+    def test_mixed_labels(self):
+        """Message with both 3-element and 4-element labels round-trips."""
+        lbl1 = Label("meadows", "form", "1.0.0")
+        lbl2 = Label("bot-llm", "query", "2.0.0", {"tokens": 150})
+        msg = Message(
+            type=MessageType.BOT,
+            user_id="bot-x",
+            group_id="general",
+            content="mixed",
+            labels=[lbl1, lbl2],
+        )
+        wire = message_to_wire(msg)
+        restored = message_from_wire(wire)
+        assert restored.labels == [lbl1, lbl2]
+
+
+# ---------------------------------------------------------------------------
+# Label + RPC events (MEADOWS-labeling-intent §2.7, §2.10)
+# ---------------------------------------------------------------------------
+
+
+class TestLabelEvents:
+    def test_label_events_exist_in_enum(self):
+        """BUSINESS RULE (§2.7): five new events for label subscriptions."""
+        assert hasattr(EventName, "REGISTER_LABEL_SUBSCRIPTION")
+        assert hasattr(EventName, "UNREGISTER_LABEL_SUBSCRIPTION")
+        assert hasattr(EventName, "LABEL_SUBSCRIPTION_REGISTERED")
+        assert hasattr(EventName, "LABEL_SUBSCRIPTION_UNREGISTERED")
+        assert hasattr(EventName, "LABEL_ASSIGNED")
+
+    def test_label_events_are_strings(self):
+        assert EventName.REGISTER_LABEL_SUBSCRIPTION == "register_label_subscription"
+        assert EventName.LABEL_ASSIGNED == "label_assigned"
+
+    def test_rpc_types_exist(self):
+        """BUSINESS RULE (§2.10): RPC_REQUEST and RPC_RESPONSE are MessageType values."""
+        assert hasattr(MessageType, "RPC_REQUEST")
+        assert hasattr(MessageType, "RPC_RESPONSE")
+
+    def test_rpc_types_are_strings(self):
+        assert MessageType.RPC_REQUEST == "rpc_request"
+        assert MessageType.RPC_RESPONSE == "rpc_response"
+
+    def test_rpc_message_creation(self):
+        """RPC messages are ordinary Message instances with RPC type."""
+        msg = Message(
+            type=MessageType.RPC_REQUEST,
+            user_id="bot-llm",
+            bot_name="llm",
+            group_id="general",
+            content="query",
+        )
+        assert msg.type == MessageType.RPC_REQUEST
+        wire = message_to_wire(msg)
+        restored = message_from_wire(wire)
+        assert restored.type == MessageType.RPC_REQUEST

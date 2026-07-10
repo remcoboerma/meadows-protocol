@@ -29,6 +29,12 @@ class MessageType(StrEnum):
 
     The system acts on every value here. New types require a protocol
     change — do not add ad-hoc string literals.
+
+    BUSINESS RULE (MEADOWS-labeling-intent §2.10): RPC_REQUEST and
+    RPC_RESPONSE are ordinary MESSAGE events on the wire.  They flow
+    through the same label-routing pipeline as chat messages.  The
+    server does NOT room-broadcast them; they reach subscribers
+    exclusively via label routing.
     """
 
     USER = "user"
@@ -37,6 +43,8 @@ class MessageType(StrEnum):
     FORM_SUBMISSION = "form_submission"
     WEBHOOK = "webhook"
     SYSTEM = "system"
+    RPC_REQUEST = "rpc_request"
+    RPC_RESPONSE = "rpc_response"
 
 
 class MessageKind(StrEnum):

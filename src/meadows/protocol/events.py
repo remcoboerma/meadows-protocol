@@ -79,6 +79,13 @@ class EventName(StrEnum):
     # --- Forms (postponed to iteration 4, declared now) ---
     FORM_SUBMISSION = "form_submission"
 
+    # --- Labels (MEADOWS-labeling-intent §2.7) ---
+    REGISTER_LABEL_SUBSCRIPTION = "register_label_subscription"
+    UNREGISTER_LABEL_SUBSCRIPTION = "unregister_label_subscription"
+    LABEL_SUBSCRIPTION_REGISTERED = "label_subscription_registered"
+    LABEL_SUBSCRIPTION_UNREGISTERED = "label_subscription_unregistered"
+    LABEL_ASSIGNED = "label_assigned"
+
     # --- Fetch ---
     FETCH_MESSAGES = "fetch_messages"
     FETCH_MESSAGES_RESULT = "fetch_messages_result"
