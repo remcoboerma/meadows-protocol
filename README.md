@@ -15,6 +15,7 @@
 ## Install
 
 ```bash
+cd meadows-protocol
 uv pip install -e .
 ```
 
@@ -22,6 +23,21 @@ uv pip install -e .
 
 ```bash
 uv run pytest -q
+```
+
+## Usage
+
+```python
+from meadows.protocol import (
+    Message,
+    MessageType,
+    EventName,
+    JWTClaims,
+    JWTRole,
+    build_claims,
+    Label,
+    AVAILABLE_PERMISSIONS,
+)
 ```
 
 ## The protocol boundary (section 3.2 sort rule)
