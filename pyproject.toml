@@ -75,7 +75,7 @@ use_keyring = true
 [tool.vommit.commands]
 clean = "rm -rf ./dist"
 build = "uv build"
-publish = "uv publish"
+publish = "../pypi-publish"
 post_publish = ""
 
 [tool.vommit.version_bump_map]
