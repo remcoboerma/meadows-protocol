@@ -13,7 +13,14 @@ See MEADOWS-migration-intent.md section 3.1: "protocol bevat geen gedrag."
 """
 
 from meadows.protocol.__about__ import __version__
-from meadows.protocol.envelope import Message, MessageKind, MessageType, parse_everyone
+from meadows.protocol.envelope import (
+    Message,
+    MessageKind,
+    MessageType,
+    QuotedMessage,
+    parse_everyone,
+    parse_mentions,
+)
 from meadows.protocol.events import EventName
 from meadows.protocol.jwt import JWTRole, JWTClaims, build_claims
 from meadows.protocol.labels import MAX_LABEL_METADATA_LENGTH, Label, RESERVED_ORIGINS, validate_label_metadata
@@ -30,8 +37,10 @@ __all__ = [
     "Message",
     "MessageKind",
     "MessageType",
+    "QuotedMessage",
     "__version__",
     "build_claims",
     "parse_everyone",
+    "parse_mentions",
     "validate_label_metadata",
 ]
